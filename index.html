@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Cascade Creations · Our Work</title>
+  <meta name="description" content="A curated selection of digital experiences crafted by Cascade Creations — from travel platforms to tech solutions and beyond.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/brands.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="shortcut icon" href="imgs/cclogo.png" type="image/x-icon">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-wrap">
+      <div class="loader-logo">
+        <div class="loader-orbit"></div>
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00b4d8"/>
+              <stop offset="100%" stop-color="#023e8a"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="loader-brand">
+        <div class="loader-name">Cascade Creations</div>
+        <div class="loader-tagline">Our Work</div>
+      </div>
+      <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
+      <div class="loader-pct" id="loaderPct">0%</div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <img src="imgs/cclogo.png" alt="Cascade Creations Logo" class="navbar-logo">
+        <span class="navlogoname">Cascade Creations</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="#work">Our Work</a></li>
+          <li class="nav-item"><a class="nav-link" href="#alex">About Alex</a></li>
+          <li class="nav-item"><a class="nav-link nav-cta" href="https://alex-sello7.github.io/CascadeMainWebsite/#contact">Get Started</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section id="home" class="portfolio-hero">
+    <canvas id="heroCanvas"></canvas>
+    <div class="portfolio-hero-overlay">
+      <div class="ph-eyebrow" data-aod data-aod-delay="0">Selected Work</div>
+      <h1 class="ph-title" data-aod data-aod-delay="80">
+        Crafted With<br><em>Precision &amp; Purpose</em>
+      </h1>
+      <p class="ph-desc" data-aod data-aod-delay="160">
+        Every project begins with a problem and ends with an experience. Here's what we've been building.
+      </p>
+      <div class="ph-meta" data-aod data-aod-delay="240">
+        <div class="ph-meta-item">
+          <span class="ph-meta-num" data-count="4">0</span>
+          <span class="ph-meta-label">Live Projects</span>
+        </div>
+        <div class="ph-meta-divider"></div>
+        <div class="ph-meta-item">
+          <span class="ph-meta-num" data-count="3">0</span>
+          <span class="ph-meta-label">Industries</span>
+        </div>
+        <div class="ph-meta-divider"></div>
+        <div class="ph-meta-item">
+          <span class="ph-meta-num" data-count="100">0</span>
+          <span class="ph-meta-label">% Passion</span>
+        </div>
+      </div>
+    </div>
+    <a href="#work" class="ph-scroll-cta">
+      <span>View Projects</span>
+      <i class="fas fa-arrow-down"></i>
+    </a>
+  </section>
+
+  <!-- Our Work Section — Click-to-reveal with parallax background -->
+  <section id="work" class="work-section">
+
+    <!-- Full-bleed background images, stacked, cross-fade on click -->
+    <div class="work-bg-layer" id="workBgLayer" aria-hidden="true">
+      <div class="work-bg-slide is-active" data-project="0"
+           style="background-image:url('imgs/madid.jpg')"></div>
+      <div class="work-bg-slide" data-project="1"
+           style="background-image:url('imgs/digitalize\ the\ sky\ a.png')"></div>
+      <div class="work-bg-slide" data-project="2"
+           style="background-image:url('imgs/hero1.jpg')"></div>
+      <div class="work-bg-slide" data-project="3"
+           style="background-image:url('imgs/img1.jpg')"></div>
+    </div>
+
+    <!-- Foreground content -->
+    <div class="work-inner container">
+
+      <!-- Section header -->
+      <div class="work-header">
+        <span class="section-subtitle">Portfolio</span>
+        <h2 class="section-title">Projects We're Proud Of</h2>
+        <p class="section-description">Each build tells a story — research, late nights, and the quiet satisfaction when everything clicks. Click a project to explore.</p>
+      </div>
+
+      <!-- Architecture-style project grid -->
+      <div class="work-grid" id="workGrid">
+
+        <!-- TILE 01: Seamless Travel -->
+        <div class="work-tile is-active" data-index="0" id="workTile0" tabindex="0" role="button" aria-label="View Seamless Travel project">
+          <!-- Blueprint corner marks -->
+          <span class="tile-corner tile-corner--tl"></span>
+          <span class="tile-corner tile-corner--tr"></span>
+          <span class="tile-corner tile-corner--bl"></span>
+          <span class="tile-corner tile-corner--br"></span>
+
+          <div class="tile-index">01</div>
+
+          <div class="tile-body">
+            <div class="tile-type-badge">Revamp Concept</div>
+            <h3 class="tile-title">Seamless Travel</h3>
+            <p class="tile-brief">A fluid website revamp for a travel brand — modern booking experience, destination-first design.</p>
+            <div class="tile-tags">
+              <span class="ptag">Web Design</span>
+              <span class="ptag">UI/UX</span>
+              <span class="ptag">Travel</span>
+            </div>
+          </div>
+
+          <!-- Expanded detail panel (visible when tile is active) -->
+          <div class="tile-detail">
+            <div class="tile-highlights">
+              <div class="tile-hi"><i class="fas fa-check-circle"></i> Full visual redesign with modern aesthetics</div>
+              <div class="tile-hi"><i class="fas fa-check-circle"></i> Responsive mobile-first layout</div>
+              <div class="tile-hi"><i class="fas fa-check-circle"></i> Smooth scroll animations &amp; micro-interactions</div>
+            </div>
+            <div class="tile-ctas">
+              <a href="https://alex-sello7.github.io/Seamless-Travel/" target="_blank" rel="noopener" class="tile-btn-primary">
+                <i class="fas fa-external-link-alt"></i> View Live Site
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- TILE 02: Ousadia Tech -->
+        <div class="work-tile" data-index="1" id="workTile1" tabindex="0" role="button" aria-label="View Ousadia Tech project">
+          <span class="tile-corner tile-corner--tl"></span>
+          <span class="tile-corner tile-corner--tr"></span>
+          <span class="tile-corner tile-corner--bl"></span>
+          <span class="tile-corner tile-corner--br"></span>
+
+          <div class="tile-index">02</div>
+
+          <div class="tile-body">
+            <div class="tile-type-badge tile-type-badge--orange">Full Build</div>
+            <h3 class="tile-title">Ousadia Tech Solutions</h3>
+            <p class="tile-brief">Bold digital identity for a tech firm — confidence, capability, and the audacious spirit of the brand.</p>
+            <div class="tile-tags">
+              <span class="ptag">Web Development</span>
+              <span class="ptag">Branding</span>
+              <span class="ptag">Tech</span>
+            </div>
+          </div>
+
+          <div class="tile-detail">
+            <div class="tile-highlights">
+              <div class="tile-hi"><i class="fas fa-check-circle"></i> End-to-end design &amp; development</div>
+              <div class="tile-hi"><i class="fas fa-check-circle"></i> Services showcase with pricing structure</div>
+              <div class="tile-hi"><i class="fas fa-check-circle"></i> Animated canvas backgrounds &amp; AOD system</div>
+            </div>
+            <div class="tile-ctas">
+              <a href="https://alex-sello7.github.io/Ousadia_Tech/" target="_blank" rel="noopener" class="tile-btn-primary">
+                <i class="fas fa-external-link-alt"></i> View Live Site
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- TILE 03: Precast Housing -->
+        <div class="work-tile" data-index="2" id="workTile2" tabindex="0" role="button" aria-label="View Precast Housing project">
+          <span class="tile-corner tile-corner--tl"></span>
+          <span class="tile-corner tile-corner--tr"></span>
+          <span class="tile-corner tile-corner--bl"></span>
+          <span class="tile-corner tile-corner--br"></span>
+
+          <div class="tile-index">03</div>
+
+          <div class="tile-body">
+            <div class="tile-type-badge tile-type-badge--amber"><i class="fas fa-tools"></i> In Progress</div>
+            <h3 class="tile-title">Precast Housing Concept</h3>
+            <p class="tile-brief">Construction-industry presence — solidity meets clean digital trust that converts visitors into enquiries.</p>
+            <div class="tile-tags">
+              <span class="ptag">Web Design</span>
+              <span class="ptag">Construction</span>
+              <span class="ptag">Real Estate</span>
+            </div>
+          </div>
+
+          <div class="tile-detail">
+            <div class="tile-highlights">
+              <div class="tile-hi"><i class="fas fa-clock"></i> Project catalogue &amp; specification sheets</div>
+              <div class="tile-hi"><i class="fas fa-clock"></i> Quote request workflow</div>
+              <div class="tile-hi"><i class="fas fa-clock"></i> Structural gallery with filterable views</div>
+            </div>
+            <div class="tile-ctas">
+              <div class="tile-btn-disabled"><i class="fas fa-hourglass-half"></i> Link Coming Soon</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TILE 04: Alex Portfolio -->
+        <div class="work-tile" data-index="3" id="workTile3" tabindex="0" role="button" aria-label="View Alex Sello Portfolio project">
+          <span class="tile-corner tile-corner--tl"></span>
+          <span class="tile-corner tile-corner--tr"></span>
+          <span class="tile-corner tile-corner--bl"></span>
+          <span class="tile-corner tile-corner--br"></span>
+
+          <div class="tile-index">04</div>
+
+          <div class="tile-body">
+            <div class="tile-type-badge tile-type-badge--purple"><i class="fas fa-star"></i> Personal</div>
+            <h3 class="tile-title">Alex Sello — Portfolio</h3>
+            <p class="tile-brief">A personal CV &amp; portfolio — built to impress, inform, and open doors. A living document of skills and craft.</p>
+            <div class="tile-tags">
+              <span class="ptag ptag--special">Portfolio</span>
+              <span class="ptag ptag--special">Personal Brand</span>
+              <span class="ptag ptag--special">CV / Resume</span>
+            </div>
+          </div>
+
+          <div class="tile-detail">
+            <div class="tile-highlights">
+              <div class="tile-hi"><i class="fas fa-clock"></i> Interactive skills showcase</div>
+              <div class="tile-hi"><i class="fas fa-clock"></i> Timeline &amp; project gallery</div>
+              <div class="tile-hi"><i class="fas fa-clock"></i> Downloadable CV integration</div>
+            </div>
+            <div class="tile-ctas">
+              <div class="tile-btn-disabled"><i class="fas fa-hourglass-half"></i> Coming Soon</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /work-grid -->
+    </div><!-- /work-inner -->
+  </section>
+
+  <!-- Alex Teaser Section -->
+  <section id="alex" class="alex-section">
+    <canvas class="section-pulse-canvas" id="alexCanvas"></canvas>
+    <div class="container">
+      <div class="alex-inner">
+        <div class="alex-text" data-aod data-aod-delay="0" data-aod-dir="left">
+          <span class="section-subtitle">The Person Behind The Work</span>
+          <h2 class="section-title">Meet Alex Sello</h2>
+          <p class="section-description">Developer, designer, and digital thinker based in Pretoria, South Africa. Alex founded Cascade Creations with a simple belief — that the web should be as beautiful as it is functional.</p>
+          <p class="section-description">With a background spanning front-end development, UI/UX design, and digital strategy, Alex brings a full-stack creative perspective to every project.</p>
+          <div class="alex-skills">
+            <div class="alex-skill-tag"><i class="fas fa-code"></i> Front-End Dev</div>
+            <div class="alex-skill-tag"><i class="fas fa-paint-brush"></i> UI/UX Design</div>
+            <div class="alex-skill-tag"><i class="fas fa-mobile-alt"></i> Responsive Design</div>
+            <div class="alex-skill-tag"><i class="fas fa-rocket"></i> Web Performance</div>
+          </div>
+          <div class="alex-ctas">
+            <div class="pcta-disabled pcta-disabled--inline">
+              <i class="fas fa-hourglass-half"></i> Full Portfolio Coming Soon
+            </div>
+            <a href="https://alex-sello7.github.io/CascadeMainWebsite/#contact" class="pcta-primary">
+              <i class="fas fa-paper-plane"></i> Get in Touch
+            </a>
+          </div>
+        </div>
+        <div class="alex-visual" data-aod data-aod-delay="200" data-aod-dir="right">
+          <div class="alex-card-wrap">
+            <div class="alex-card">
+              <div class="alex-card-avatar">
+                <div class="alex-avatar-ring"></div>
+                <div class="alex-avatar-inner"><i class="fas fa-user"></i></div>
+              </div>
+              <div class="alex-card-name">Alex Sello</div>
+              <div class="alex-card-role">Founder &amp; Lead Developer<br>Cascade Creations</div>
+              <div class="alex-card-divider"></div>
+              <div class="alex-card-stats">
+                <div class="alex-cs"><span>50+</span><small>Projects</small></div>
+                <div class="alex-cs"><span>3+</span><small>Years</small></div>
+                <div class="alex-cs"><span>∞</span><small>Coffee</small></div>
+              </div>
+              <div class="alex-card-location"><i class="fas fa-map-marker-alt"></i> Pretoria, SA</div>
+            </div>
+            <div class="alex-orbit alex-orbit--1"></div>
+            <div class="alex-orbit alex-orbit--2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="portfolio-cta-section">
+    
+    <div class="container">
+      <div class="cta-content" data-aod data-aod-delay="0">
+        <h2>Have a Project in Mind?</h2>
+        <p>Let's build something remarkable together. Reach out and let's get started.</p>
+        <div class="cta-btns">
+          <a href="https://alex-sello7.github.io/CascadeMainWebsite/#contact" class="cta-btn-primary"><i class="fas fa-paper-plane"></i> Start a Project</a>
+          <a href="https://alex-sello7.github.io/CascadeMainWebsite/#home" class="cta-btn-ghost"><i class="fas fa-home"></i> Back to Main Site</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <div class="footer-logo"><img src="imgs/cclogo.png" alt="Cascade Creations"></div>
+          <p>Creating digital solutions that flow naturally. We specialize in building seamless, responsive web applications.</p>
+        </div>
+        <div class="footer-links">
+          <h4>Quick Links</h4>
+          <ul>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#home">Main Site</a></li>
+            <li><a href="#work">Our Work</a></li>
+            <li><a href="#alex">About Alex</a></li>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-services">
+          <h4>Services</h4>
+          <ul>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#services">Web Development</a></li>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#services">UI/UX Design</a></li>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#services">E-commerce</a></li>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#services">Mobile Apps</a></li>
+            <li><a href="https://alex-sello7.github.io/CascadeMainWebsite/#services">Digital Marketing</a></li>
+          </ul>
+        </div>
+        <div class="footer-newsletter">
+          <h4>Stay Updated</h4>
+          <p>Subscribe to our newsletter for the latest updates.</p>
+          <form class="newsletter-form"><input type="email" placeholder="Your email"><button type="submit"><i class="fas fa-paper-plane"></i></button></form>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; <span id="currentYear"></span> Cascade Creations. All rights reserved.</p>
+        <div class="footer-social"><a href="https://github.com/Alex-Sello7"><i class="fab fa-github"></i></a></div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="index.js" defer></script>
+</body>
+</html>
