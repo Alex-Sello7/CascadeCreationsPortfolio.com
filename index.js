@@ -119,6 +119,133 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
+    // ===== LIGHT SECTION CANVASES (why-us + cta) =====
+    (function () {
+        const LIGHT_CANVASES = [
+            { id: 'whyUsCanvas',  sectionSel: '#why-us',                 cx: 0.72, cy: 0.5  },
+            { id: 'etaCanvas',    sectionSel: '#timelines',              cx: 0.5,  cy: 0.48 },
+            { id: 'ctaCanvas',    sectionSel: '.portfolio-cta-section',  cx: 0.28, cy: 0.5  },
+        ];
+
+        function lightRibbonColor(index, t, alpha) {
+            // Soft cyan/teal/orange palette — desaturated and dark enough to show on white
+            const paletteDeg = [190, 200, 210, 185, 20, 195, 205, 180];
+            const sat        = [65, 60, 55, 68, 75, 62, 58, 70];
+            const lit        = [42, 38, 45, 40, 52, 44, 36, 48];
+            const i = index % paletteDeg.length;
+            const hShift = Math.sin(t * 0.38 + index * 0.5) * 10;
+            return `hsla(${paletteDeg[i] + hShift}, ${sat[i]}%, ${lit[i]}%, ${alpha})`;
+        }
+
+        function initLightCanvas(canvasId, sectionSel, relCx, relCy) {
+            const canvas  = document.getElementById(canvasId);
+            const section = document.querySelector(sectionSel);
+            if (!canvas || !section) return;
+
+            const ctx = canvas.getContext('2d');
+            let W, H, t = 0, animId = null, isVisible = false, frameCount = 0;
+
+            function resize() {
+                W = canvas.width  = section.offsetWidth;
+                H = canvas.height = section.offsetHeight;
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, W, H);
+
+                const cx = W * relCx;
+                const cy = H * relCy;
+                const numRibbons = 12;
+
+                for (let r = numRibbons; r >= 0; r--) {
+                    const progress    = r / numRibbons;
+                    const phaseOffset = progress * Math.PI * 2.8 + t * 0.45;
+                    const radiusX     = W * (0.16 + progress * 0.18);
+                    const radiusY     = H * (0.24 + progress * 0.14);
+                    const thickness   = 14 + Math.sin(progress * Math.PI) * 28;
+                    const pts = [];
+                    for (let i = 0; i <= 48; i++) {
+                        const angle = (i / 48) * Math.PI * 2;
+                        pts.push({
+                            x: cx + Math.cos(angle) * radiusX + Math.cos(angle * 1.8 + phaseOffset * 0.7) * W * 0.038,
+                            y: cy + Math.sin(angle) * radiusY + Math.sin(angle * 2.5 + phaseOffset) * H * 0.05
+                        });
+                    }
+                    // Keep alpha very low so ribbons are subtle on white
+                    const alpha = 0.04 + Math.sin(progress * Math.PI) * 0.09;
+                    const grad  = ctx.createLinearGradient(cx - radiusX, cy, cx + radiusX, cy);
+                    grad.addColorStop(0,   lightRibbonColor(r,   t, alpha * 0.5));
+                    grad.addColorStop(0.3, lightRibbonColor(r+2, t, alpha));
+                    grad.addColorStop(0.6, lightRibbonColor(r+4, t, alpha * 1.1));
+                    grad.addColorStop(1,   lightRibbonColor(r+6, t, alpha * 0.5));
+                    ctx.beginPath();
+                    ctx.moveTo(pts[0].x, pts[0].y);
+                    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                    ctx.closePath();
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth   = thickness;
+                    ctx.lineCap     = 'round';
+                    ctx.lineJoin    = 'round';
+                    ctx.stroke();
+                }
+
+                // Subtle radial glow — teal tinted
+                const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.45);
+                glow.addColorStop(0,   'rgba(0,119,182,0.04)');
+                glow.addColorStop(0.5, 'rgba(0,180,216,0.02)');
+                glow.addColorStop(1,   'transparent');
+                ctx.fillStyle = glow;
+                ctx.fillRect(0, 0, W, H);
+
+                // Floating orange accent orb
+                const ox = cx + Math.sin(t * 0.55) * W * 0.06;
+                const oy = cy - H * 0.18 + Math.cos(t * 0.45) * H * 0.04;
+                const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, W * 0.055);
+                og.addColorStop(0,   'rgba(255,107,43,0.15)');
+                og.addColorStop(0.5, 'rgba(255,107,43,0.05)');
+                og.addColorStop(1,   'transparent');
+                ctx.fillStyle = og;
+                ctx.beginPath();
+                ctx.arc(ox, oy, W * 0.055, 0, Math.PI * 2);
+                ctx.fill();
+
+                t += 0.045;
+            }
+
+            function loop() {
+                if (!isVisible || document.hidden) { animId = null; return; }
+                frameCount++;
+                if (frameCount % 2 === 0) draw();
+                animId = requestAnimationFrame(loop);
+            }
+
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(e => {
+                    isVisible = e.isIntersecting;
+                    if (isVisible && !animId) loop();
+                });
+            }, { threshold: 0.05 });
+            observer.observe(section);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && isVisible && !animId) loop();
+            });
+
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(resize, 150);
+            }, { passive: true });
+
+            resize();
+        }
+
+        LIGHT_CANVASES.forEach(({ id, sectionSel, cx, cy }) => {
+            initLightCanvas(id, sectionSel, cx, cy);
+        });
+    })();
+
+
     // ===== SECTION PULSE CANVASES =====
     (function () {
         const SECTIONS = [
@@ -425,6 +552,37 @@ document.addEventListener('DOMContentLoaded', function () {
             if (link.getAttribute('href') === `#${current}`) link.classList.add('active');
         });
     }, { passive: true });
+
+
+    // ===== ETA DURATION BARS =====
+    const etaBarObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.querySelectorAll('.eta-dur-bar').forEach(bar => {
+                const target = bar.style.getPropertyValue('--bar-w');
+                bar.style.width = target;
+            });
+            etaBarObserver.unobserve(entry.target);
+        });
+    }, { threshold: 0.25 });
+    const etaGrid = document.querySelector('.eta-grid');
+    if (etaGrid) etaBarObserver.observe(etaGrid);
+
+    // ===== SKILL BAR ANIMATIONS =====
+    const skillObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const block = entry.target;
+            block.querySelectorAll('.ap-sb-fill').forEach(bar => {
+                const target = bar.getAttribute('data-width');
+                bar.style.width = target + '%';
+            });
+            skillObserver.unobserve(block);
+        });
+    }, { threshold: 0.2 });
+
+    const skillsBlock = document.querySelector('.ap-skills-block');
+    if (skillsBlock) skillObserver.observe(skillsBlock);
 
 
     // ===== SMOOTH SCROLL =====
