@@ -1,45 +1,86 @@
-document.addEventListener('DOMContentLoaded', function () {
+// =====================================================================
+//  CASCADE CREATIONS — index.js  (Performance-Optimised)
+//  Key fixes:
+//   1. AOD uses CSS transition-delay (no setTimeout per-element)
+//   2. Canvas: fewer points (32 vs 48), lower framerate target on bg canvases
+//   3. Work tiles: height-based expand with GPU-composited opacity
+//   4. IntersectionObserver with rootMargin pre-fires elements
+// =====================================================================
 
-    // ===== CINEMATIC LOADER =====
+(function () {
+    'use strict';
+
+    // ── Utility: rAF throttle ──────────────────────────────────────────
+    function makeLoop(drawFn, fps) {
+        // fps = target frames per second (0 = unlimited / 60fps)
+        let animId = null;
+        let last = 0;
+        const interval = fps ? 1000 / fps : 0;
+
+        function tick(now) {
+            if (!interval || now - last >= interval) {
+                last = now;
+                drawFn(now);
+            }
+            animId = requestAnimationFrame(tick);
+        }
+
+        return {
+            start() { if (!animId) animId = requestAnimationFrame(tick); },
+            stop()  { if (animId) { cancelAnimationFrame(animId); animId = null; } },
+            isRunning() { return !!animId }
+        };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  LOADER
+    // ─────────────────────────────────────────────────────────────────────
     const loadingScreen = document.getElementById('loadingScreen');
-    const loaderPct = document.getElementById('loaderPct');
+    const loaderPct     = document.getElementById('loaderPct');
     let pct = 0;
-    const pctTimer = setInterval(() => {
-        pct = Math.min(pct + Math.random() * 4 + 1, 99);
-        if (loaderPct) loaderPct.textContent = Math.floor(pct) + '%';
-    }, 60);
 
-    window.addEventListener('load', function () {
+    const pctTimer = setInterval(() => {
+        pct = Math.min(pct + Math.random() * 5 + 1.5, 99);
+        if (loaderPct) loaderPct.textContent = Math.floor(pct) + '%';
+    }, 50);
+
+    window.addEventListener('load', () => {
         clearInterval(pctTimer);
         if (loaderPct) loaderPct.textContent = '100%';
         setTimeout(() => {
             if (loadingScreen) loadingScreen.classList.add('hidden');
-        }, 400);
+            // Trigger AOD for hero elements after loader hides
+            initAOD();
+        }, 380);
     });
 
 
-    // ===== HERO CANVAS =====
-    const heroCanvas = document.getElementById('heroCanvas');
-    if (heroCanvas) {
-        const ctx = heroCanvas.getContext('2d');
-        let W, H, t = 0, animId;
+    // ─────────────────────────────────────────────────────────────────────
+    //  HERO CANVAS  (full 60fps — always visible)
+    // ─────────────────────────────────────────────────────────────────────
+    (function () {
+        const canvas = document.getElementById('heroCanvas');
+        if (!canvas) return;
 
-        function resizeCanvas() {
-            W = heroCanvas.width = heroCanvas.offsetWidth;
-            H = heroCanvas.height = heroCanvas.offsetHeight;
+        const ctx = canvas.getContext('2d', { alpha: false });
+        let W, H, t = 0;
+
+        function resize() {
+            W = canvas.width  = canvas.offsetWidth;
+            H = canvas.height = canvas.offsetHeight;
         }
 
-        function waveColor(index, total, t, alpha) {
-            const paletteDeg = [190, 198, 208, 218, 200, 185, 20, 195];
-            const sat = [80, 75, 70, 68, 78, 82, 90, 72];
-            const lit = [65, 60, 55, 58, 62, 68, 60, 56];
-            const i = index % paletteDeg.length;
-            const hShift = Math.sin(t * 0.4 + index * 0.5) * 10;
-            return `hsla(${paletteDeg[i] + hShift}, ${sat[i]}%, ${lit[i]}%, ${alpha})`;
+        const PALETTE_DEG = [190, 198, 208, 218, 200, 185, 20, 195];
+        const PALETTE_SAT = [80, 75, 70, 68, 78, 82, 90, 72];
+        const PALETTE_LIT = [65, 60, 55, 58, 62, 68, 60, 56];
+
+        function waveColor(index, t, alpha) {
+            const i = index % PALETTE_DEG.length;
+            const h = PALETTE_DEG[i] + Math.sin(t * 0.4 + index * 0.5) * 10;
+            return `hsla(${h},${PALETTE_SAT[i]}%,${PALETTE_LIT[i]}%,${alpha})`;
         }
 
-        function drawScene() {
-            ctx.clearRect(0, 0, W, H);
+        function draw() {
             const bg = ctx.createLinearGradient(0, 0, W * 0.7, H);
             bg.addColorStop(0, '#020a14');
             bg.addColorStop(0.5, '#050f1c');
@@ -48,38 +89,39 @@ document.addEventListener('DOMContentLoaded', function () {
             ctx.fillRect(0, 0, W, H);
 
             const cx = W * 0.62, cy = H * 0.48;
-            const numRibbons = 12;
-            for (let r = numRibbons; r >= 0; r--) {
-                const progress = r / numRibbons;
-                const phaseOffset = progress * Math.PI * 2.8 + t * 0.45;
-                const radiusX = W * (0.18 + progress * 0.15);
-                const radiusY = H * (0.27 + progress * 0.1);
-                const thickness = 16 + Math.sin(progress * Math.PI) * 30;
-                const pts = [];
-                for (let i = 0; i <= 48; i++) {
-                    const angle = (i / 48) * Math.PI * 2;
-                    pts.push({
-                        x: cx + Math.cos(angle) * radiusX + Math.cos(angle * 1.8 + phaseOffset * 0.7) * W * 0.04,
-                        y: cy + Math.sin(angle) * radiusY + Math.sin(angle * 2.5 + phaseOffset) * H * 0.055
-                    });
-                }
-                const alpha = 0.1 + Math.sin(progress * Math.PI) * 0.25;
-                const grad = ctx.createLinearGradient(cx - radiusX, cy, cx + radiusX, cy);
-                grad.addColorStop(0,   waveColor(r,   numRibbons, t, alpha * 0.5));
-                grad.addColorStop(0.3, waveColor(r+2, numRibbons, t, alpha));
-                grad.addColorStop(0.6, waveColor(r+4, numRibbons, t, alpha * 1.1));
-                grad.addColorStop(1,   waveColor(r+6, numRibbons, t, alpha * 0.5));
+            const NUM = 12, PTS = 32; // Reduced from 48 points
+
+            for (let r = NUM; r >= 0; r--) {
+                const prog  = r / NUM;
+                const phase = prog * Math.PI * 2.8 + t * 0.45;
+                const rx    = W * (0.18 + prog * 0.15);
+                const ry    = H * (0.27 + prog * 0.10);
+                const thick = 16 + Math.sin(prog * Math.PI) * 30;
+                const alpha = 0.1 + Math.sin(prog * Math.PI) * 0.25;
+
                 ctx.beginPath();
-                ctx.moveTo(pts[0].x, pts[0].y);
-                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                for (let i = 0; i <= PTS; i++) {
+                    const a = (i / PTS) * Math.PI * 2;
+                    const x = cx + Math.cos(a) * rx + Math.cos(a * 1.8 + phase * 0.7) * W * 0.04;
+                    const y = cy + Math.sin(a) * ry + Math.sin(a * 2.5 + phase)       * H * 0.055;
+                    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                }
                 ctx.closePath();
+
+                const grad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+                grad.addColorStop(0,   waveColor(r,   t, alpha * 0.5));
+                grad.addColorStop(0.3, waveColor(r+2, t, alpha));
+                grad.addColorStop(0.6, waveColor(r+4, t, alpha * 1.1));
+                grad.addColorStop(1,   waveColor(r+6, t, alpha * 0.5));
+
                 ctx.strokeStyle = grad;
-                ctx.lineWidth = thickness;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
+                ctx.lineWidth   = thick;
+                ctx.lineCap     = 'round';
+                ctx.lineJoin    = 'round';
                 ctx.stroke();
             }
 
+            // Central glow
             const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.4);
             glow.addColorStop(0, 'rgba(0,180,216,0.12)');
             glow.addColorStop(0.5, 'rgba(0,119,182,0.05)');
@@ -87,8 +129,9 @@ document.addEventListener('DOMContentLoaded', function () {
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, W, H);
 
+            // Orange accent orb
             const ox = cx - W * 0.18 + Math.sin(t * 0.6) * W * 0.04;
-            const oy = cy - H * 0.2 + Math.cos(t * 0.5) * H * 0.03;
+            const oy = cy - H * 0.20 + Math.cos(t * 0.5) * H * 0.03;
             const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, W * 0.06);
             og.addColorStop(0, 'rgba(255,107,43,0.45)');
             og.addColorStop(0.5, 'rgba(255,107,43,0.12)');
@@ -98,52 +141,52 @@ document.addEventListener('DOMContentLoaded', function () {
             ctx.arc(ox, oy, W * 0.06, 0, Math.PI * 2);
             ctx.fill();
 
-            t += 0.050;
-            animId = requestAnimationFrame(drawScene);
+            t += 0.048;
         }
 
-        resizeCanvas();
-        drawScene();
+        const loop = makeLoop(draw, 0); // unlimited (hero is always in view)
+
+        resize();
+        loop.start();
 
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden) { cancelAnimationFrame(animId); animId = null; }
-            else if (!animId) drawScene();
+            document.hidden ? loop.stop() : loop.start();
         });
 
-        let resizeTimer;
+        let rt;
         window.addEventListener('resize', () => {
-            cancelAnimationFrame(animId);
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => { resizeCanvas(); drawScene(); }, 150);
-        });
-    }
+            clearTimeout(rt);
+            rt = setTimeout(() => { resize(); }, 150);
+        }, { passive: true });
+    })();
 
 
-    // ===== LIGHT SECTION CANVASES (why-us + cta) =====
+    // ─────────────────────────────────────────────────────────────────────
+    //  LIGHT SECTION CANVASES  (why-us, timelines)  — throttled to ~30fps
+    // ─────────────────────────────────────────────────────────────────────
     (function () {
-        const LIGHT_CANVASES = [
-            { id: 'whyUsCanvas',  sectionSel: '#why-us',                 cx: 0.72, cy: 0.5  },
-            { id: 'etaCanvas',    sectionSel: '#timelines',              cx: 0.5,  cy: 0.48 },
-            { id: 'ctaCanvas',    sectionSel: '.portfolio-cta-section',  cx: 0.28, cy: 0.5  },
+        const CONFIGS = [
+            { id: 'whyUsCanvas',  sel: '#why-us',    cx: 0.72, cy: 0.5  },
+            { id: 'etaCanvas',    sel: '#timelines', cx: 0.5,  cy: 0.48 },
         ];
 
-        function lightRibbonColor(index, t, alpha) {
-            // Soft cyan/teal/orange palette — desaturated and dark enough to show on white
-            const paletteDeg = [190, 200, 210, 185, 20, 195, 205, 180];
-            const sat        = [65, 60, 55, 68, 75, 62, 58, 70];
-            const lit        = [42, 38, 45, 40, 52, 44, 36, 48];
-            const i = index % paletteDeg.length;
-            const hShift = Math.sin(t * 0.38 + index * 0.5) * 10;
-            return `hsla(${paletteDeg[i] + hShift}, ${sat[i]}%, ${lit[i]}%, ${alpha})`;
+        const PAL_DEG = [190, 200, 210, 185, 20, 195, 205, 180];
+        const PAL_SAT = [65, 60, 55, 68, 75, 62, 58, 70];
+        const PAL_LIT = [42, 38, 45, 40, 52, 44, 36, 48];
+
+        function lightColor(i, t, a) {
+            const idx = i % PAL_DEG.length;
+            const h   = PAL_DEG[idx] + Math.sin(t * 0.38 + i * 0.5) * 10;
+            return `hsla(${h},${PAL_SAT[idx]}%,${PAL_LIT[idx]}%,${a})`;
         }
 
-        function initLightCanvas(canvasId, sectionSel, relCx, relCy) {
-            const canvas  = document.getElementById(canvasId);
-            const section = document.querySelector(sectionSel);
+        CONFIGS.forEach(({ id, sel, cx: relCx, cy: relCy }) => {
+            const canvas  = document.getElementById(id);
+            const section = document.querySelector(sel);
             if (!canvas || !section) return;
 
             const ctx = canvas.getContext('2d');
-            let W, H, t = 0, animId = null, isVisible = false, frameCount = 0;
+            let W, H, t = 0;
 
             function resize() {
                 W = canvas.width  = section.offsetWidth;
@@ -152,44 +195,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
             function draw() {
                 ctx.clearRect(0, 0, W, H);
+                const cx = W * relCx, cy = H * relCy;
+                const NUM = 10, PTS = 28;
 
-                const cx = W * relCx;
-                const cy = H * relCy;
-                const numRibbons = 12;
+                for (let r = NUM; r >= 0; r--) {
+                    const prog  = r / NUM;
+                    const phase = prog * Math.PI * 2.8 + t * 0.45;
+                    const rx    = W * (0.16 + prog * 0.18);
+                    const ry    = H * (0.24 + prog * 0.14);
+                    const thick = 14 + Math.sin(prog * Math.PI) * 28;
+                    const alpha = 0.04 + Math.sin(prog * Math.PI) * 0.09;
 
-                for (let r = numRibbons; r >= 0; r--) {
-                    const progress    = r / numRibbons;
-                    const phaseOffset = progress * Math.PI * 2.8 + t * 0.45;
-                    const radiusX     = W * (0.16 + progress * 0.18);
-                    const radiusY     = H * (0.24 + progress * 0.14);
-                    const thickness   = 14 + Math.sin(progress * Math.PI) * 28;
-                    const pts = [];
-                    for (let i = 0; i <= 48; i++) {
-                        const angle = (i / 48) * Math.PI * 2;
-                        pts.push({
-                            x: cx + Math.cos(angle) * radiusX + Math.cos(angle * 1.8 + phaseOffset * 0.7) * W * 0.038,
-                            y: cy + Math.sin(angle) * radiusY + Math.sin(angle * 2.5 + phaseOffset) * H * 0.05
-                        });
-                    }
-                    // Keep alpha very low so ribbons are subtle on white
-                    const alpha = 0.04 + Math.sin(progress * Math.PI) * 0.09;
-                    const grad  = ctx.createLinearGradient(cx - radiusX, cy, cx + radiusX, cy);
-                    grad.addColorStop(0,   lightRibbonColor(r,   t, alpha * 0.5));
-                    grad.addColorStop(0.3, lightRibbonColor(r+2, t, alpha));
-                    grad.addColorStop(0.6, lightRibbonColor(r+4, t, alpha * 1.1));
-                    grad.addColorStop(1,   lightRibbonColor(r+6, t, alpha * 0.5));
                     ctx.beginPath();
-                    ctx.moveTo(pts[0].x, pts[0].y);
-                    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                    for (let i = 0; i <= PTS; i++) {
+                        const a = (i / PTS) * Math.PI * 2;
+                        const x = cx + Math.cos(a) * rx + Math.cos(a * 1.8 + phase * 0.7) * W * 0.038;
+                        const y = cy + Math.sin(a) * ry + Math.sin(a * 2.5 + phase)       * H * 0.05;
+                        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                    }
                     ctx.closePath();
+
+                    const grad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+                    grad.addColorStop(0,   lightColor(r,   t, alpha * 0.5));
+                    grad.addColorStop(0.3, lightColor(r+2, t, alpha));
+                    grad.addColorStop(0.6, lightColor(r+4, t, alpha * 1.1));
+                    grad.addColorStop(1,   lightColor(r+6, t, alpha * 0.5));
+
                     ctx.strokeStyle = grad;
-                    ctx.lineWidth   = thickness;
+                    ctx.lineWidth   = thick;
                     ctx.lineCap     = 'round';
                     ctx.lineJoin    = 'round';
                     ctx.stroke();
                 }
 
-                // Subtle radial glow — teal tinted
+                // Subtle glow
                 const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.45);
                 glow.addColorStop(0,   'rgba(0,119,182,0.04)');
                 glow.addColorStop(0.5, 'rgba(0,180,216,0.02)');
@@ -197,339 +236,199 @@ document.addEventListener('DOMContentLoaded', function () {
                 ctx.fillStyle = glow;
                 ctx.fillRect(0, 0, W, H);
 
-                // Floating orange accent orb
-                const ox = cx + Math.sin(t * 0.55) * W * 0.06;
-                const oy = cy - H * 0.18 + Math.cos(t * 0.45) * H * 0.04;
-                const og = ctx.createRadialGradient(ox, oy, 0, ox, oy, W * 0.055);
-                og.addColorStop(0,   'rgba(255,107,43,0.15)');
-                og.addColorStop(0.5, 'rgba(255,107,43,0.05)');
-                og.addColorStop(1,   'transparent');
-                ctx.fillStyle = og;
-                ctx.beginPath();
-                ctx.arc(ox, oy, W * 0.055, 0, Math.PI * 2);
-                ctx.fill();
-
-                t += 0.045;
+                t += 0.038;
             }
 
-            function loop() {
-                if (!isVisible || document.hidden) { animId = null; return; }
-                frameCount++;
-                if (frameCount % 2 === 0) draw();
-                animId = requestAnimationFrame(loop);
-            }
+            const loop = makeLoop(draw, 30); // 30fps is plenty for bg decoration
 
-            const observer = new IntersectionObserver(entries => {
+            const io = new IntersectionObserver(entries => {
                 entries.forEach(e => {
-                    isVisible = e.isIntersecting;
-                    if (isVisible && !animId) loop();
+                    e.isIntersecting ? loop.start() : loop.stop();
                 });
             }, { threshold: 0.05 });
-            observer.observe(section);
+            io.observe(section);
 
             document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && isVisible && !animId) loop();
+                if (document.hidden) loop.stop();
             });
 
-            let resizeTimer;
+            let rt;
             window.addEventListener('resize', () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(resize, 150);
+                clearTimeout(rt);
+                rt = setTimeout(resize, 150);
             }, { passive: true });
 
             resize();
-        }
-
-        LIGHT_CANVASES.forEach(({ id, sectionSel, cx, cy }) => {
-            initLightCanvas(id, sectionSel, cx, cy);
         });
     })();
 
 
-    // ===== SECTION PULSE CANVASES =====
+    // ─────────────────────────────────────────────────────────────────────
+    //  ALEX PORTFOLIO CANVAS  — throttled, corner placement
+    // ─────────────────────────────────────────────────────────────────────
     (function () {
-        const SECTIONS = [
-            { selector: '#work',  theme: 'dark', corner: 'topRight' },
-            { selector: '#alex',  theme: 'dark', corner: 'bottomLeft' },
-        ];
-
-        function darkColor(index, total, t, alpha, isOrange) {
-            if (isOrange) return `hsla(20, 90%, 60%, ${alpha})`;
-            const degs = [190, 198, 208, 218, 200, 185];
-            const i = index % degs.length;
-            const hShift = Math.sin(t * 0.35 + index * 0.4) * 8;
-            return `hsla(${degs[i] + hShift}, 78%, 62%, ${alpha})`;
-        }
-
-        function initPulse(sectionEl, theme, corner) {
-            const canvas = document.createElement('canvas');
-            canvas.className = 'section-pulse-canvas';
-            sectionEl.insertBefore(canvas, sectionEl.firstChild);
-            const ctx = canvas.getContext('2d');
-            let W, H, t = 0, animId = null, isVisible = false, frameCount = 0;
-
-            function resize() {
-                W = canvas.width  = sectionEl.offsetWidth;
-                H = canvas.height = sectionEl.offsetHeight;
-            }
-
-            const observer = new IntersectionObserver(entries => {
-                entries.forEach(e => {
-                    isVisible = e.isIntersecting;
-                    if (isVisible && !animId) loop();
-                });
-            }, { threshold: 0.05 });
-            observer.observe(sectionEl);
-
-            function getOrigin() {
-                switch (corner) {
-                    case 'topRight':    return { cx: W * 0.88, cy: H * 0.12 };
-                    case 'topLeft':     return { cx: W * 0.12, cy: H * 0.12 };
-                    case 'bottomRight': return { cx: W * 0.88, cy: H * 0.88 };
-                    case 'bottomLeft':  return { cx: W * 0.12, cy: H * 0.88 };
-                    default:            return { cx: W * 0.50, cy: H * 0.50 };
-                }
-            }
-
-            function draw() {
-                ctx.clearRect(0, 0, W, H);
-                const { cx, cy } = getOrigin();
-                const numRibbons = 10;
-
-                for (let r = numRibbons; r >= 0; r--) {
-                    const progress    = r / numRibbons;
-                    const phaseOffset = progress * Math.PI * 2.6 + t * 0.42;
-                    const radiusX     = W * (0.12 + progress * 0.22);
-                    const radiusY     = H * (0.18 + progress * 0.14);
-                    const thickness   = 10 + Math.sin(progress * Math.PI) * 22;
-                    const pts = [];
-                    for (let i = 0; i <= 48; i++) {
-                        const angle = (i / 48) * Math.PI * 2;
-                        pts.push({
-                            x: cx + Math.cos(angle) * radiusX + Math.cos(angle * 1.8 + phaseOffset * 0.65) * W * 0.035,
-                            y: cy + Math.sin(angle) * radiusY + Math.sin(angle * 2.4 + phaseOffset) * H * 0.045,
-                        });
-                    }
-                    const baseAlpha = 0.08 + Math.sin(progress * Math.PI) * 0.22;
-                    const isOrange = r === Math.floor(numRibbons * 0.4);
-                    const grad = ctx.createLinearGradient(cx - radiusX, cy, cx + radiusX, cy);
-                    grad.addColorStop(0,   darkColor(r,   numRibbons, t, baseAlpha * 0.4, false));
-                    grad.addColorStop(0.3, darkColor(r+2, numRibbons, t, baseAlpha,       isOrange));
-                    grad.addColorStop(0.6, darkColor(r+4, numRibbons, t, baseAlpha * 1.1, isOrange));
-                    grad.addColorStop(1,   darkColor(r,   numRibbons, t, baseAlpha * 0.4, false));
-
-                    ctx.beginPath();
-                    ctx.moveTo(pts[0].x, pts[0].y);
-                    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-                    ctx.closePath();
-                    ctx.strokeStyle = grad;
-                    ctx.lineWidth   = thickness;
-                    ctx.lineCap     = 'round';
-                    ctx.lineJoin    = 'round';
-                    ctx.stroke();
-                }
-
-                const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.38);
-                glow.addColorStop(0, 'rgba(0, 180, 216, 0.13)');
-                glow.addColorStop(1, 'transparent');
-                ctx.fillStyle = glow;
-                ctx.fillRect(0, 0, W, H);
-
-                t += 0.100;
-            }
-
-            function loop() {
-                if (!isVisible || document.hidden) { animId = null; return; }
-                frameCount++;
-                if (frameCount % 2 === 0) draw();
-                animId = requestAnimationFrame(loop);
-            }
-
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && isVisible && !animId) loop();
-            });
-
-            let resizeTimer;
-            window.addEventListener('resize', () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(resize, 150);
-            }, { passive: true });
-
-            resize();
-        }
-
-        SECTIONS.forEach(({ selector, theme, corner }) => {
-            const el = document.querySelector(selector);
-            if (el) initPulse(el, theme, corner);
-        });
-    })();
-
-
-    // ===== CTA CANVAS =====
-    (function () {
-        const canvas = document.getElementById('ctaCanvas');
+        const canvas = document.getElementById('alexPortfolioCanvas');
         if (!canvas) return;
+
+        const section = canvas.parentElement;
         const ctx = canvas.getContext('2d');
-        let W, H, t = 0, animId = null, isVisible = false, frameCount = 0;
+        let W, H, t = 0;
 
         function resize() {
-            W = canvas.width = canvas.offsetWidth;
-            H = canvas.height = canvas.offsetHeight;
+            W = canvas.width  = section.offsetWidth;
+            H = canvas.height = section.offsetHeight;
         }
-
-        const observer = new IntersectionObserver(entries => {
-            entries.forEach(e => {
-                isVisible = e.isIntersecting;
-                if (isVisible && !animId) loop();
-            });
-        }, { threshold: 0.05 });
-        observer.observe(canvas.parentElement);
 
         function draw() {
             ctx.clearRect(0, 0, W, H);
-            const bg = ctx.createLinearGradient(0, 0, W, H);
-            bg.addColorStop(0, '#030610');
-            bg.addColorStop(1, '#050a16');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, W, H);
+            const cx = W * 0.88, cy = H * 0.12;
+            const NUM = 9, PTS = 28;
 
-            const cx = W * 0.5, cy = H * 0.5;
-            for (let r = 9; r >= 0; r--) {
-                const progress = r / 9;
-                const phaseOffset = progress * Math.PI * 2.4 + t * 0.38;
-                const radiusX = W * (0.15 + progress * 0.2);
-                const radiusY = H * (0.22 + progress * 0.18);
-                const pts = [];
-                for (let i = 0; i <= 48; i++) {
-                    const angle = (i / 48) * Math.PI * 2;
-                    pts.push({
-                        x: cx + Math.cos(angle) * radiusX + Math.cos(angle * 1.7 + phaseOffset * 0.6) * W * 0.03,
-                        y: cy + Math.sin(angle) * radiusY + Math.sin(angle * 2.3 + phaseOffset) * H * 0.04
-                    });
-                }
-                const a = 0.07 + Math.sin(progress * Math.PI) * 0.2;
-                const isOrange = r === 3;
+            for (let r = NUM; r >= 0; r--) {
+                const prog  = r / NUM;
+                const phase = prog * Math.PI * 2.6 + t * 0.42;
+                const rx    = W * (0.12 + prog * 0.22);
+                const ry    = H * (0.18 + prog * 0.14);
+                const thick = 10 + Math.sin(prog * Math.PI) * 22;
+                const alpha = 0.08 + Math.sin(prog * Math.PI) * 0.22;
+                const isOrange = r === Math.floor(NUM * 0.4);
                 const hsl = isOrange
-                    ? `hsla(20, 90%, 60%, ${a})`
-                    : `hsla(${190 + r * 3}, 78%, 62%, ${a})`;
-                const grad = ctx.createLinearGradient(cx - radiusX, cy, cx + radiusX, cy);
-                grad.addColorStop(0, hsl);
-                grad.addColorStop(1, hsl);
+                    ? `hsla(20,90%,60%,${alpha})`
+                    : `hsla(${190 + r * 3},78%,62%,${alpha})`;
+
                 ctx.beginPath();
-                ctx.moveTo(pts[0].x, pts[0].y);
-                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                for (let i = 0; i <= PTS; i++) {
+                    const a = (i / PTS) * Math.PI * 2;
+                    const x = cx + Math.cos(a) * rx + Math.cos(a * 1.8 + phase * 0.65) * W * 0.035;
+                    const y = cy + Math.sin(a) * ry + Math.sin(a * 2.4 + phase)        * H * 0.045;
+                    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                }
                 ctx.closePath();
-                ctx.strokeStyle = grad;
-                ctx.lineWidth = 10 + Math.sin(progress * Math.PI) * 20;
-                ctx.lineCap = 'round';
+                ctx.strokeStyle = hsl;
+                ctx.lineWidth   = thick;
+                ctx.lineCap     = 'round';
                 ctx.stroke();
             }
 
-            t += 0.1;
+            const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.38);
+            glow.addColorStop(0, 'rgba(0,180,216,0.13)');
+            glow.addColorStop(1, 'transparent');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, W, H);
+
+            t += 0.09;
         }
 
-        function loop() {
-            if (!isVisible || document.hidden) { animId = null; return; }
-            frameCount++;
-            if (frameCount % 2 === 0) draw();
-            animId = requestAnimationFrame(loop);
-        }
+        const loop = makeLoop(draw, 30);
+
+        const io = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                e.isIntersecting ? loop.start() : loop.stop();
+            });
+        }, { threshold: 0.05 });
+        io.observe(section);
 
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && isVisible && !animId) loop();
+            if (document.hidden) loop.stop();
         });
 
-        let resizeTimer;
+        let rt;
         window.addEventListener('resize', () => {
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(resize, 150);
+            clearTimeout(rt);
+            rt = setTimeout(resize, 150);
         }, { passive: true });
 
         resize();
     })();
 
 
-    // ===== NAVBAR SCROLL =====
+    // ─────────────────────────────────────────────────────────────────────
+    //  NAVBAR SCROLL
+    // ─────────────────────────────────────────────────────────────────────
     const navbar = document.querySelector('.navbar');
-    window.addEventListener('scroll', () => {
-        if (window.pageYOffset > 50) navbar.classList.add('scrolled');
-        else navbar.classList.remove('scrolled');
-    }, { passive: true });
-
-
-    // ===== AOD SCROLL ANIMATIONS =====
-    const aodElements = document.querySelectorAll('[data-aod]');
-    if (aodElements.length) {
-        const aodObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                const el = entry.target;
-                const delay = parseInt(el.getAttribute('data-aod-delay') || '0', 10);
-                if (entry.isIntersecting) {
-                    setTimeout(() => el.classList.add('aod-in'), delay);
-                    el.classList.remove('aod-out');
-                } else {
-                    if (el.classList.contains('aod-in')) {
-                        el.classList.add('aod-out');
-                        el.classList.remove('aod-in');
-                    }
-                }
-            });
-        }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
-
-        aodElements.forEach(el => aodObserver.observe(el));
+    if (navbar) {
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (!ticking) {
+                requestAnimationFrame(() => {
+                    navbar.classList.toggle('scrolled', window.scrollY > 50);
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        }, { passive: true });
     }
 
 
-    // ===== STAT COUNTERS =====
-    const statObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            const el = entry.target;
-            const target = parseInt(el.getAttribute('data-count'), 10);
-            let current = 0;
-            const duration = 1400;
-            const step = target / (duration / 16);
-            const timer = setInterval(() => {
-                current = Math.min(current + step, target);
-                el.textContent = Math.floor(current);
-                if (current >= target) {
-                    el.textContent = target;
-                    clearInterval(timer);
-                }
-            }, 16);
-            statObserver.unobserve(el);
+    // ─────────────────────────────────────────────────────────────────────
+    //  AOD — Animate On (scroll into) view
+    //  Uses CSS transition-delay via a CSS custom property for zero-JS delay.
+    //  This is faster because the browser handles timing in the compositor.
+    // ─────────────────────────────────────────────────────────────────────
+    function initAOD() {
+        const items = document.querySelectorAll('.aod-item');
+        if (!items.length) return;
+
+        // Write delay as CSS var so transition-delay is handled by the browser
+        items.forEach(el => {
+            const delay = parseFloat(el.getAttribute('data-aod-delay') || '0');
+            el.style.setProperty('--aod-delay', delay + 'ms');
         });
-    }, { threshold: 0.5 });
 
-    document.querySelectorAll('[data-count]').forEach(el => statObserver.observe(el));
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('aod-in');
+                    entry.target.classList.remove('aod-out');
+                } else {
+                    if (entry.target.classList.contains('aod-in')) {
+                        entry.target.classList.remove('aod-in');
+                        // Brief delay so out-animation doesn't also use the entry delay
+                        entry.target.style.setProperty('--aod-delay', '0ms');
+                        entry.target.classList.add('aod-out');
+                        // Restore delay for next entry
+                        const delay = parseFloat(entry.target.getAttribute('data-aod-delay') || '0');
+                        requestAnimationFrame(() => {
+                            entry.target.style.setProperty('--aod-delay', delay + 'ms');
+                        });
+                    }
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: '0px 0px -40px 0px' // Fire slightly earlier = feels snappier
+        });
+
+        items.forEach(el => io.observe(el));
+    }
+
+    // If page is already loaded (e.g. cached), init immediately
+    if (document.readyState === 'complete') initAOD();
+    // Otherwise initAOD is called in the load handler above
 
 
-    // ===== WORK SECTION — CLICK-TO-REVEAL =====
+    // ─────────────────────────────────────────────────────────────────────
+    //  WORK SECTION — Click-to-reveal tiles
+    // ─────────────────────────────────────────────────────────────────────
     (function () {
         const bgSlides = Array.from(document.querySelectorAll('.work-bg-slide'));
         const tiles    = Array.from(document.querySelectorAll('.work-tile'));
-
         if (!tiles.length) return;
 
-        let activeIdx = 0; // project 0 is active on load
+        let activeIdx = 0;
 
         function activate(idx) {
             if (idx === activeIdx) return;
             activeIdx = idx;
 
-            // Cross-fade background
+            // GPU-composited cross-fade
             bgSlides.forEach((s, i) => s.classList.toggle('is-active', i === idx));
-
-            // Raise active tile, reset all others
-            tiles.forEach((t, i) => t.classList.toggle('is-active', i === idx));
+            tiles.forEach((t, i)    => t.classList.toggle('is-active', i === idx));
         }
 
         tiles.forEach((tile, idx) => {
-            // Click
             tile.addEventListener('click', () => activate(idx));
-
-            // Keyboard: Enter or Space
-            tile.addEventListener('keydown', (e) => {
+            tile.addEventListener('keydown', e => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     activate(idx);
@@ -539,53 +438,75 @@ document.addEventListener('DOMContentLoaded', function () {
     })();
 
 
+    // ─────────────────────────────────────────────────────────────────────
+    //  ACTIVE NAV LINK on scroll
+    // ─────────────────────────────────────────────────────────────────────
+    (function () {
+        const sections = Array.from(document.querySelectorAll('section[id]'));
+        const navLinks = document.querySelectorAll('.nav-link');
 
-    const sections = document.querySelectorAll('section[id]');
-    const navLinks = document.querySelectorAll('.nav-link');
-    window.addEventListener('scroll', () => {
-        let current = '';
-        sections.forEach(section => {
-            if (scrollY >= section.offsetTop - 150) current = section.getAttribute('id');
-        });
-        navLinks.forEach(link => {
-            link.classList.remove('active');
-            if (link.getAttribute('href') === `#${current}`) link.classList.add('active');
-        });
-    }, { passive: true });
-
-
-    // ===== ETA DURATION BARS =====
-    const etaBarObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            entry.target.querySelectorAll('.eta-dur-bar').forEach(bar => {
-                const target = bar.style.getPropertyValue('--bar-w');
-                bar.style.width = target;
+        let scrollTick = false;
+        window.addEventListener('scroll', () => {
+            if (scrollTick) return;
+            scrollTick = true;
+            requestAnimationFrame(() => {
+                let current = '';
+                sections.forEach(sec => {
+                    if (window.scrollY >= sec.offsetTop - 160) current = sec.id;
+                });
+                navLinks.forEach(link => {
+                    const href = link.getAttribute('href');
+                    link.classList.toggle('active', href === `#${current}`);
+                });
+                scrollTick = false;
             });
-            etaBarObserver.unobserve(entry.target);
-        });
-    }, { threshold: 0.25 });
-    const etaGrid = document.querySelector('.eta-grid');
-    if (etaGrid) etaBarObserver.observe(etaGrid);
+        }, { passive: true });
+    })();
 
-    // ===== SKILL BAR ANIMATIONS =====
-    const skillObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            const block = entry.target;
-            block.querySelectorAll('.ap-sb-fill').forEach(bar => {
-                const target = bar.getAttribute('data-width');
-                bar.style.width = target + '%';
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  ETA DURATION BARS — animate width when scrolled into view
+    // ─────────────────────────────────────────────────────────────────────
+    (function () {
+        const etaGrid = document.querySelector('.eta-grid');
+        if (!etaGrid) return;
+
+        const io = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.querySelectorAll('.eta-dur-bar').forEach(bar => {
+                    bar.style.width = bar.style.getPropertyValue('--bar-w');
+                });
+                io.unobserve(entry.target);
             });
-            skillObserver.unobserve(block);
-        });
-    }, { threshold: 0.2 });
-
-    const skillsBlock = document.querySelector('.ap-skills-block');
-    if (skillsBlock) skillObserver.observe(skillsBlock);
+        }, { threshold: 0.2 });
+        io.observe(etaGrid);
+    })();
 
 
-    // ===== SMOOTH SCROLL =====
+    // ─────────────────────────────────────────────────────────────────────
+    //  SKILL BAR ANIMATIONS
+    // ─────────────────────────────────────────────────────────────────────
+    (function () {
+        const block = document.querySelector('.ap-skills-block');
+        if (!block) return;
+
+        const io = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.querySelectorAll('.ap-sb-fill').forEach(bar => {
+                    bar.style.width = bar.getAttribute('data-width') + '%';
+                });
+                io.unobserve(entry.target);
+            });
+        }, { threshold: 0.15 });
+        io.observe(block);
+    })();
+
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  SMOOTH SCROLL for anchor links
+    // ─────────────────────────────────────────────────────────────────────
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             const href = this.getAttribute('href');
@@ -593,25 +514,25 @@ document.addEventListener('DOMContentLoaded', function () {
             const target = document.querySelector(href);
             if (!target) return;
             e.preventDefault();
-            const offset = 80;
-            window.scrollTo({ top: target.getBoundingClientRect().top + window.pageYOffset - offset, behavior: 'smooth' });
+            const top = target.getBoundingClientRect().top + window.scrollY - 80;
+            window.scrollTo({ top, behavior: 'smooth' });
+            // Close mobile nav if open
             const collapse = document.querySelector('.navbar-collapse.show');
-            if (collapse) document.querySelector('.navbar-toggler').click();
+            if (collapse) document.querySelector('.navbar-toggler')?.click();
         });
     });
 
 
-    // ===== CURRENT YEAR =====
+    // ─────────────────────────────────────────────────────────────────────
+    //  CURRENT YEAR
+    // ─────────────────────────────────────────────────────────────────────
     const yearEl = document.getElementById('currentYear');
     if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-});
+})();
 
 
-// ===== GLOBAL ERROR HANDLERS =====
-window.addEventListener('error', function (e) {
+// ── Suppress noisy ResizeObserver errors (harmless browser bug in some versions) ──
+window.addEventListener('error', e => {
     if (e.message && e.message.includes('ResizeObserver')) e.preventDefault();
 }, true);
-window.addEventListener('unhandledrejection', function (e) {
-    console.error('Unhandled rejection:', e.reason); e.preventDefault();
-});
